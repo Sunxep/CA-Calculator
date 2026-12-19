@@ -50,7 +50,7 @@ fun CalculatorsScreen(model: AppModel, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            ScreenHeading("Calculators", "The complete library, searchable by name or abbreviation.")
+            ScreenHeading("Max CA", "The complete accounting library, searchable by name or abbreviation.")
         }
         item { SearchField(model) }
         item {

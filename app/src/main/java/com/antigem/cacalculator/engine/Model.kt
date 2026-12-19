@@ -60,12 +60,16 @@ object CalculatorEngine {
         return try {
             val vars = mutableMapOf<String, BigDecimal>()
             def.fields.forEach { f ->
-                val s = raw[f.key] ?: f.default
+                val s = raw[f.key] ?: ""
                 when (f.type) {
                     FieldType.NUMBER -> vars[f.key] = bd(s)
-                    else -> {
-                        val text = s.ifBlank { f.default }
-                        vars[f.key] = try { bd(text) } catch (_: CalcException) { ZERO }
+                    FieldType.SELECT -> {
+                        val v = s.ifBlank { f.default }
+                        vars[f.key] = try { bd(v) } catch (_: CalcException) { ZERO }
+                    }
+                    FieldType.TEXT, FieldType.DATE -> {
+                        if (s.isBlank()) throw CalcException("Enter ${f.label}")
+                        vars[f.key] = try { bd(s) } catch (_: CalcException) { ZERO }
                     }
                 }
             }

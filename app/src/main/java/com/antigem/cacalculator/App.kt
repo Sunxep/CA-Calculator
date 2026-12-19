@@ -17,6 +17,7 @@ import com.antigem.cacalculator.ui.FloatingTabs
 import com.antigem.cacalculator.ui.HistoryScreen
 import com.antigem.cacalculator.ui.HomeScreen
 import com.antigem.cacalculator.ui.SettingsScreen
+import com.antigem.cacalculator.ui.StandardCalculatorScreen
 import com.antigem.cacalculator.ui.CA
 
 @Composable
@@ -28,8 +29,9 @@ fun CAApp(model: AppModel) {
         if (def == null) {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
                 when (model.tab) {
-                    Tab.Home -> HomeScreen(model)
-                    Tab.Calculators -> CalculatorsScreen(model)
+                    Tab.Calculator -> StandardCalculatorScreen(model)
+                    Tab.BasicCA -> HomeScreen(model)
+                    Tab.MaxCA -> CalculatorsScreen(model)
                     Tab.History -> HistoryScreen(model)
                     Tab.Settings -> SettingsScreen(model)
                 }

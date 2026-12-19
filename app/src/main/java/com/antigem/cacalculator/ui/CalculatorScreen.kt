@@ -155,41 +155,58 @@ fun CalculatorScreen(model: AppModel, def: CalcDef, modifier: Modifier = Modifie
             }
             item { SectionTitle("Result") }
             item {
+                val missingRequired = def.fields.any { f ->
+                    f.type != FieldType.SELECT && (model.inputs[f.key] ?: "").isBlank()
+                }
                 GlassBox(strong = true) {
-                    if (result.error != null) {
-                        Text("Check your inputs", style = MaterialTheme.typography.titleMedium,
-                            color = CA.Danger)
-                        Spacer(Modifier.height(6.dp))
-                        Text(result.error, style = MaterialTheme.typography.bodyMedium,
-                            color = CA.Muted)
-                    } else if (result.lines.isEmpty()) {
-                        Text("—", style = MaterialTheme.typography.titleLarge, color = CA.Faint)
-                    } else {
-                        val primary = result.lines.first()
-                        Text(primary.label.uppercase(), style = MaterialTheme.typography.labelMedium,
-                            color = CA.Faint)
-                        Spacer(Modifier.height(6.dp))
-                        Text(primary.display, style = MaterialTheme.typography.displayLarge,
-                            color = CA.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (result.lines.size > 1) {
-                            Spacer(Modifier.height(18.dp))
-                            result.lines.drop(1).forEach { line ->
-                                Row {
-                                    Text(line.label, style = MaterialTheme.typography.bodyMedium,
-                                        color = CA.Muted, modifier = Modifier.weight(1f))
-                                    Text(line.display, style = MaterialTheme.typography.titleMedium,
-                                        color = CA.Text)
+                    when {
+                        missingRequired -> {
+                            Text("Enter values to calculate", style = MaterialTheme.typography.titleMedium,
+                                color = CA.Muted)
+                            Spacer(Modifier.height(6.dp))
+                            Text("Fill the required inputs above to see the result.",
+                                style = MaterialTheme.typography.bodyMedium, color = CA.Faint)
+                        }
+                        result.error != null -> {
+                            Text("Check your inputs", style = MaterialTheme.typography.titleMedium,
+                                color = CA.Danger)
+                            Spacer(Modifier.height(6.dp))
+                            Text(result.error, style = MaterialTheme.typography.bodyMedium,
+                                color = CA.Muted)
+                        }
+                        result.lines.isEmpty() -> {
+                            Text("—", style = MaterialTheme.typography.titleLarge, color = CA.Faint)
+                        }
+                        else -> {
+                            val primary = result.lines.first()
+                            Text(primary.label.uppercase(), style = MaterialTheme.typography.labelMedium,
+                                color = CA.Faint)
+                            Spacer(Modifier.height(6.dp))
+                            Text(primary.display, style = MaterialTheme.typography.displayLarge,
+                                color = CA.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (result.lines.size > 1) {
+                                Spacer(Modifier.height(18.dp))
+                                result.lines.drop(1).forEach { line ->
+                                    Row {
+                                        Text(line.label, style = MaterialTheme.typography.bodyMedium,
+                                            color = CA.Muted, modifier = Modifier.weight(1f))
+                                        Text(line.display, style = MaterialTheme.typography.titleMedium,
+                                            color = CA.Text)
+                                    }
+                                    Spacer(Modifier.height(10.dp))
                                 }
-                                Spacer(Modifier.height(10.dp))
                             }
                         }
                     }
                 }
             }
             item {
+                val missingRequired = def.fields.any { f ->
+                    f.type != FieldType.SELECT && (model.inputs[f.key] ?: "").isBlank()
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionButton("Copy", Icons.Default.ContentCopy, Modifier.weight(1f)) {
-                        val text = if (result.error == null) {
+                        val text = if (!missingRequired && result.error == null) {
                             def.name + "\n" + result.lines.joinToString("\n") { "${it.label}: ${it.display}" } +
                                 "\nFormula: ${def.formula}"
                         } else def.name
@@ -197,14 +214,17 @@ fun CalculatorScreen(model: AppModel, def: CalcDef, modifier: Modifier = Modifie
                         toast = "Copied"
                     }
                     ActionButton("Save", Icons.Default.Save, Modifier.weight(1f)) {
-                        if (result.error == null) {
+                        if (!missingRequired && result.error == null) {
                             model.saveHistory(def, result)
                             toast = "Saved to history"
                         } else toast = "Nothing to save"
                     }
                     ActionButton("Reset", Icons.Default.RestartAlt, Modifier.weight(1f)) {
                         model.inputs.clear()
-                        def.fields.forEach { model.inputs[it.key] = it.default }
+                        def.fields.forEach { f ->
+                            // Reset clears inputs (empty) but preserves genuine select defaults.
+                            model.inputs[f.key] = if (f.type == FieldType.SELECT) f.default else ""
+                        }
                         toast = "Inputs reset"
                     }
                 }
@@ -280,7 +300,12 @@ private fun InputRow(
     type: FieldType,
     model: AppModel
 ) {
-    val value = model.inputs[key] ?: def.fields.first { it.key == key }.default
+    val value = model.inputs[key] ?: ""
+    val placeholder = when (type) {
+        FieldType.DATE -> "YYYYMMDD"
+        FieldType.NUMBER -> "Enter $label".replace("Enter Enter", "Enter")
+        else -> "Enter $label"
+    }
     Text(label, style = MaterialTheme.typography.labelMedium, color = CA.Muted)
     Spacer(Modifier.height(6.dp))
     val shape = RoundedCornerShape(12.dp)
@@ -289,18 +314,23 @@ private fun InputRow(
             .border(1.dp, CA.Border, shape).padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BasicTextField(
-            value = value,
-            onValueChange = { model.inputs[key] = it },
-            modifier = Modifier.weight(1f),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (type == FieldType.NUMBER || type == FieldType.DATE)
-                    KeyboardType.Decimal else KeyboardType.Text
-            ),
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = CA.Text),
-            cursorBrush = SolidColor(CA.Accent)
-        )
+        Box(Modifier.weight(1f)) {
+            if (value.isBlank()) {
+                Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = CA.Faint)
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = { model.inputs[key] = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (type == FieldType.NUMBER || type == FieldType.DATE)
+                        KeyboardType.Decimal else KeyboardType.Text
+                ),
+                textStyle = MaterialTheme.typography.titleMedium.copy(color = CA.Text),
+                cursorBrush = SolidColor(CA.Accent)
+            )
+        }
         if (unit.isNotBlank()) {
             Spacer(Modifier.width(8.dp))
             Text(unit, style = MaterialTheme.typography.labelMedium, color = CA.Faint)

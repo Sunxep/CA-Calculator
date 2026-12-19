@@ -8,11 +8,11 @@ import androidx.compose.runtime.setValue
 import com.antigem.cacalculator.engine.CalcDef
 import com.antigem.cacalculator.engine.CalcResult
 
-enum class Tab { Home, Calculators, History, Settings }
+enum class Tab { Calculator, BasicCA, MaxCA, History, Settings }
 
 /** Small, explicit state holder. Everything is backed by local storage. */
 class AppModel(private val store: Store) {
-    var tab by mutableStateOf(Tab.Home)
+    var tab by mutableStateOf(Tab.Calculator)
         private set
     var query by mutableStateOf("")
     var category by mutableStateOf("All")
@@ -30,6 +30,13 @@ class AppModel(private val store: Store) {
         private set
     val inputs = mutableStateMapOf<String, String>()
 
+    // Standard calculator state (preserved across tab switches)
+    var calcExpression by mutableStateOf("")
+    var calcResult by mutableStateOf("")
+    var calcMemory by mutableStateOf(0.0)
+    var calcHasMemory by mutableStateOf(false)
+    var calcHistory by mutableStateOf(listOf<Pair<String, String>>())
+
     fun selectTab(next: Tab) {
         tab = next
         openCalc = null
@@ -38,7 +45,12 @@ class AppModel(private val store: Store) {
     fun open(def: CalcDef, saved: Map<String, String>? = null) {
         inputs.clear()
         def.fields.forEach { f ->
-            inputs[f.key] = saved?.get(f.key)?.takeIf { it.isNotBlank() } ?: f.default
+            inputs[f.key] = when {
+                saved != null -> saved[f.key] ?: ""
+                // Keep genuine predefined settings (select options) as their default; everything else starts empty.
+                f.type == com.antigem.cacalculator.engine.FieldType.SELECT -> f.default
+                else -> ""
+            }
         }
         openCalc = def
         session++

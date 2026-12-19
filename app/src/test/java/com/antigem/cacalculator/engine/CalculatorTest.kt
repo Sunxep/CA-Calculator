@@ -107,4 +107,25 @@ class CalculatorTest {
         assertTrue(result.steps.any { it.contains("SI") || it.contains("Interest") })
         assertTrue(result.steps.any { it.contains("full precision") })
     }
+
+    @Test
+    fun `empty required inputs produce an error not a fake result`() {
+        val def = Catalog.byId["simple_interest"] ?: error("missing")
+        val empty = def.fields.associate { it.key to "" }
+        val result = CalculatorEngine.evaluate(def, empty, cfg)
+        assertTrue("Expected an error for empty inputs", result.error != null)
+    }
+
+    @Test
+    fun `standard calculator evaluates expressions safely`() {
+        assertEquals("5", BasicCalc.format(BasicCalc.evaluate("2+3").value!!))
+        assertEquals("6", BasicCalc.format(BasicCalc.evaluate("2*3").value!!))
+        assertEquals("2.5", BasicCalc.format(BasicCalc.evaluate("5/2").value!!))
+        assertEquals("14", BasicCalc.format(BasicCalc.evaluate("2+3*4").value!!))
+        assertEquals("20", BasicCalc.format(BasicCalc.evaluate("(2+3)*4").value!!))
+        assertEquals("0.5", BasicCalc.format(BasicCalc.evaluate("50%").value!!))
+        assertEquals("-5", BasicCalc.format(BasicCalc.evaluate("-2-3").value!!))
+        assertTrue(BasicCalc.evaluate("5/0").error != null)
+        assertTrue(BasicCalc.evaluate("2+").error != null)
+    }
 }

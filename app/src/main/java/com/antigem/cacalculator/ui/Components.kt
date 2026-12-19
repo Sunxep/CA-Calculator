@@ -105,7 +105,7 @@ fun SmallButton(
 
 @Composable
 fun FloatingTabs(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(30.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -115,27 +115,38 @@ fun FloatingTabs(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Mod
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Tab.values().forEach { tab ->
+        Tab.entries.forEach { tab ->
             val selected = tab == current
             val icon = when (tab) {
-                Tab.Home -> Icons.Default.Home
-                Tab.Calculators -> Icons.Default.Calculate
+                Tab.Calculator -> Icons.Default.Calculate
+                Tab.BasicCA -> Icons.Default.Home
+                Tab.MaxCA -> Icons.Default.Calculate
                 Tab.History -> Icons.Default.History
                 Tab.Settings -> Icons.Default.Settings
             }
+            val label = when (tab) {
+                Tab.Calculator -> "Calculator"
+                Tab.BasicCA -> "Basic CA"
+                Tab.MaxCA -> "Max CA"
+                Tab.History -> "History"
+                Tab.Settings -> "Settings"
+            }
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (selected) CA.AccentSoft else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable { onSelect(tab) }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(icon, contentDescription = tab.name,
+                Icon(icon, contentDescription = label,
                     tint = if (selected) CA.Accent else CA.Faint,
                     modifier = Modifier.size(20.dp))
-                Spacer(Modifier.height(3.dp))
-                Text(tab.name, style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) CA.Text else CA.Faint)
+                Spacer(Modifier.height(4.dp))
+                Text(label, style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) CA.Text else CA.Faint,
+                    maxLines = 1)
             }
         }
     }

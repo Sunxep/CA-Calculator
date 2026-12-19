@@ -42,10 +42,10 @@ fun HomeScreen(model: AppModel, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            ScreenHeading("CA Calculator", "Every calculation, with its working. Offline.")
+            ScreenHeading("Basic CA", "Everyday accounting, quick and clear. Offline.")
         }
         item {
-            GlassBox(onClick = { model.selectTab(Tab.Calculators) }) {
+            GlassBox(onClick = { model.selectTab(Tab.MaxCA) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Search, contentDescription = null, tint = CA.Muted,
                         modifier = Modifier.size(20.dp))
